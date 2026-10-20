@@ -129,6 +129,7 @@ source .venv/bin/activate
 locust -f locustfile.py
 ```
 Open `http://localhost:8089` to swarm the API.
+Increase or decrease con-current viewers to test system under various loads.
 
 **Unit Testing (DeepEval):**
 ```bash
@@ -137,9 +138,45 @@ deepeval test run tests/test_agent.py -v
 
 ---
 
+## Assignment 2: HTTP APIs, gRPC & Observability
+
+### 1. Compile Protocol Buffers
+```bash
+python scripts/generate_protos.py
+```
+
+### 2. Launch Stack with gRPC Microservice
+```bash
+docker compose up -d --build
+```
+* **FastAPI Backend:** `http://localhost:8000` (Docs: `http://localhost:8000/docs`)
+* **gRPC Microservice:** `localhost:50051`
+* **gRPC Prometheus Metrics:** `http://localhost:9092/metrics`
+* **Grafana Dashboards:** `http://localhost:3000` (`Assignment 2: HTTP vs gRPC Observability`)
+
+### 3. Run Client Tests
+* **Export OpenAPI Spec:**
+  ```bash
+  python scripts/export_openapi.py
+  ```
+* **Run Resilient HTTP Caller (Timeout, Backoff Retry, Circuit Breaker, Rate Limiter):**
+  ```bash
+  python scripts/resilient_http_caller.py
+  ```
+* **Run gRPC Client (Deadlines, Tracing, Error Handling):**
+  ```bash
+  python scripts/grpc_caller.py
+  ```
+* **Generate Side-by-Side Traffic for Grafana Panels:**
+  ```bash
+  python scripts/generate_comparison_traffic.py
+  ```
+
+---
+
 ## Tech Stack
 
-- **Backend:** Python, FastAPI, LangGraph, SQLAlchemy, SQLite
+- **Backend:** Python, FastAPI, gRPC, Protocol Buffers, Slowapi, LangGraph, SQLAlchemy, SQLite (WAL)
 - **Frontend:** React 18, Vite, Framer Motion, React Markdown
 - **Observability:** Elasticsearch, Kibana, Filebeat, Loguru, Prometheus, Grafana
 - **LLM providers:** Ollama, Gemini, Groq, Mistral, Cerebras, OpenRouter, OpenAI

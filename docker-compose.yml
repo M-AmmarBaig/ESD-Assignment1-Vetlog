@@ -20,6 +20,27 @@ services:
       - .env
 
   # ---------------------------------------------------------
+  # 1b. Standalone gRPC Microservice (Assignment 2)
+  # ---------------------------------------------------------
+  grpc-service:
+    build:
+      context: .
+      dockerfile: grpc.Dockerfile
+    ports:
+      - "50051:50051"
+      - "9092:9092"
+    volumes:
+      - .:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+      - GRPC_PORT=50051
+      - METRICS_PORT=9092
+    env_file:
+      - .env
+    depends_on:
+      - backend
+
+  # ---------------------------------------------------------
   # 2. React Vite Frontend
   # ---------------------------------------------------------
   frontend:

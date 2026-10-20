@@ -122,3 +122,18 @@ class ProviderModelInfo(BaseModel):
     id: str
     name: str
     models: list[str]
+
+
+class BatchMessagesResponse(BaseModel):
+    status: str
+    inserted_count: int
+    duplicates_skipped: int
+    idempotency_key: str | None = None
+
+
+class ProblemDetails(BaseModel):
+    type: str = "about:blank"
+    title: str
+    status: int
+    detail: str
+    instance: str | None = None

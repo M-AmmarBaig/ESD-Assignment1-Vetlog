@@ -10,6 +10,9 @@ from app.agent import get_current_agent, init_checkpointer
 from app.routers import auth, chat, config, conversations, reports, settings, webhook
 from app.logger import logger, set_request_id
 
+from slowapi.errors import RateLimitExceeded
+from app.limiter import limiter
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
@@ -18,7 +21,33 @@ async def lifespan(app: FastAPI):
     logger.info("Agent ready. Application startup complete.")
     yield
 
-app = FastAPI(title="Vetlog AI Backend", lifespan=lifespan)
+app = FastAPI(
+    title="Vetlog AI Backend",
+    version="2.0.0",
+    description="Enterprise Vetlog AI Backend with REST, gRPC, and Observability",
+    lifespan=lifespan,
+)
+app.state.limiter = limiter
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
+    retry_after = "60"
+    logger.warning(f"Rate limit exceeded on {request.method} {request.url.path}")
+    return JSONResponse(
+        status_code=429,
+        content={
+            "type": "urn:vetlog:error:rate_limit_exceeded",
+            "title": "Too Many Requests",
+            "status": 429,
+            "detail": f"Rate limit exceeded: {exc.detail}.",
+            "instance": request.url.path,
+        },
+        headers={
+            "Retry-After": retry_after,
+            "X-RateLimit-Limit": "10/minute",
+            "X-RateLimit-Remaining": "0",
+        },
+    )
 
 # Global Exception Handler
 @app.exception_handler(Exception)
@@ -33,8 +62,9 @@ async def global_exception_handler(request: Request, exc: Exception):
 # Logging Middleware
 @app.middleware("http")
 async def logging_middleware(request: Request, call_next):
-    # Set a unique Request ID for this HTTP request cycle
-    req_id = set_request_id()
+    # Set or propagate a unique Request ID for this HTTP request cycle
+    incoming_trace_id = request.headers.get("X-Request-ID")
+    req_id = set_request_id(incoming_trace_id)
     
     start_time = time.time()
     logger.info(f"Incoming request: {request.method} {request.url.path}")
@@ -59,7 +89,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from app.routers import auth, chat, config, conversations, reports, settings, webhook, client_logs
+from app.routers import auth, chat, config, conversations, reports, settings, webhook, client_logs, messages
 
 # Register all route modules
 app.include_router(config.router)
@@ -68,6 +98,7 @@ app.include_router(chat.router)
 app.include_router(conversations.router)
 app.include_router(reports.router)
 app.include_router(webhook.router)
+app.include_router(messages.router)
 app.include_router(settings.router)
 app.include_router(client_logs.router)
 

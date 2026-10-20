@@ -135,3 +135,31 @@ reports_generated_total = Counter(
     "Total number of reports generated",
     ["report_type"] # Labels: static or dynamic
 )
+
+# --- Assignment 2: Standardized HTTP Operational & Payload Metrics ---
+
+http_requests_total = Counter(
+    "http_requests_total",
+    "Total count of HTTP requests handled by method, endpoint, and status",
+    ["method", "endpoint", "status_code"]
+)
+
+http_request_duration_seconds = Histogram(
+    "http_request_duration_seconds",
+    "HTTP request handling duration in seconds",
+    ["method", "endpoint"],
+    buckets=[0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5]
+)
+
+http_request_size_bytes = Histogram(
+    "http_request_size_bytes",
+    "Size of incoming HTTP JSON request bodies in bytes",
+    ["endpoint"],
+    buckets=[100, 500, 1000, 5000, 10000, 50000, 100000, 500000]
+)
+
+vetlog_db_commit_duration_seconds = Histogram(
+    "vetlog_db_commit_duration_seconds",
+    "Database commit latency in seconds",
+    buckets=[0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0]
+)

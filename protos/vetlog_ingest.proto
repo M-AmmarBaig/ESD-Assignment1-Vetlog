@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package vetlog;
+
+// Represents an individual WhatsApp chat message
+message RawMessageItem {
+  string chat_name = 1;
+  string sender = 2;
+  string text = 3;
+  string timestamp = 4;
+}
+
+// Request to ingest a batch of messages
+message IngestBatchRequest {
+  string idempotency_key = 1;
+  repeated RawMessageItem messages = 2;
+}
+
+// Response from the ingestion service
+message IngestBatchResponse {
+  string status = 1;
+  int32 inserted_count = 2;
+  int32 duplicates_skipped = 3;
+  string error_detail = 4;
+}
+
+// gRPC Ingestion Microservice
+service IngestionService {
+  rpc IngestMessages(IngestBatchRequest) returns (IngestBatchResponse);
+}

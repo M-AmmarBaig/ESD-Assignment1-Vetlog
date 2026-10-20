@@ -21,3 +21,6 @@ prometheus_client==0.20.0
 pandas>=2.0.0
 sqlglot
 loguru
+slowapi>=0.1.9
+grpcio>=1.60.0
+grpcio-tools>=1.60.0

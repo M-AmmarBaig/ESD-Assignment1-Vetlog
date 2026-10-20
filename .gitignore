@@ -40,3 +40,6 @@ scratch/
 .vscode/
 *.swp
 .DS_Store
+
+# Temp Files
+docs/
