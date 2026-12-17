@@ -1,0 +1,37 @@
+filebeat.inputs:
+- type: filestream
+  id: vetlog-json-logs
+  enabled: true
+  paths:
+    - /var/log/vetlog/access.jsonl
+    - /var/log/vetlog/vetlog-*.jsonl
+    - /var/log/vetlog/grpc-*.jsonl
+  parsers:
+    - ndjson:
+        target: ""
+        add_error_key: true
+  processors:
+    - copy_fields:
+        fields:
+          - from: record.extra.trace_id
+            to: trace_id
+          - from: record.extra.request_id
+            to: request_id
+          - from: record.extra.replica_id
+            to: replica_id
+        fail_on_error: false
+        ignore_missing: true
+
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      hints.enabled: true
+
+setup.template.settings:
+  index.number_of_shards: 1
+
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+
+setup.kibana:
+  host: "kibana:5601"

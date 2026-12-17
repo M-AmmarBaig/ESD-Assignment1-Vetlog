@@ -42,7 +42,7 @@ def generate_traffic(cycles: int = 15):
         ]
         http_key = str(uuid.uuid4())
         try:
-            with httpx.Client(timeout=2.0) as client:
+            with httpx.Client(timeout=5.0) as client:
                 res = client.post(
                     HTTP_URL,
                     json={"messages": sample_messages},
@@ -67,7 +67,7 @@ def generate_traffic(cycles: int = 15):
         try:
             grpc_res = stub.IngestMessages(
                 grpc_req,
-                timeout=2.0,
+                timeout=5.0,
                 metadata=(("x-request-id", f"traffic-grpc-{i}"),),
             )
             print(f"  gRPC Call: Status=OK, Bytes={grpc_req.ByteSize()}")
@@ -78,7 +78,7 @@ def generate_traffic(cycles: int = 15):
         if i % 3 == 0:
             print("  -> Injecting deliberate HTTP 500 & gRPC INVALID_ARGUMENT errors...")
             try:
-                with httpx.Client(timeout=2.0) as client:
+                with httpx.Client(timeout=5.0) as client:
                     client.post(
                         HTTP_URL,
                         json={"messages": sample_messages},
@@ -89,7 +89,7 @@ def generate_traffic(cycles: int = 15):
 
             try:
                 empty_req = vetlog_ingest_pb2.IngestBatchRequest(idempotency_key=str(uuid.uuid4()), messages=[])
-                stub.IngestMessages(empty_req, timeout=2.0, metadata=(("x-request-id", f"traffic-grpc-err-{i}"),))
+                stub.IngestMessages(empty_req, timeout=5.0, metadata=(("x-request-id", f"traffic-grpc-err-{i}"),))
             except grpc.RpcError:
                 pass
 

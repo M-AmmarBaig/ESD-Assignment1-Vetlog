@@ -1,118 +1,156 @@
-version: '3.8'
+x-replica-base: &replica-base
+  image: vetlog-backend:a3
+  build:
+    context: .
+    dockerfile: infra/docker/backend.Dockerfile
+  volumes:
+    - .:/app
+  env_file:
+    - .env
 
 services:
   # ---------------------------------------------------------
-  # 1. FastAPI Backend
+  # 1. Application Replicas A, B, C (FastAPI + gRPC + Metrics)
   # ---------------------------------------------------------
-  backend:
-    build:
-      context: .
-      dockerfile: backend.Dockerfile
+  app-a:
+    <<: *replica-base
+    container_name: vetlog-app-a
     ports:
-      - "8000:8000"
-    volumes:
-      # Mount the root directory into /app so code changes reflect immediately
-      # and the vetlog.db sqlite database persists on your host machine.
-      - .:/app
-    environment:
-      - PYTHONUNBUFFERED=1
-    env_file:
-      - .env
-
-  # ---------------------------------------------------------
-  # 1b. Standalone gRPC Microservice (Assignment 2)
-  # ---------------------------------------------------------
-  grpc-service:
-    build:
-      context: .
-      dockerfile: grpc.Dockerfile
-    ports:
+      - "8001:8000"
       - "50051:50051"
-      - "9092:9092"
-    volumes:
-      - .:/app
     environment:
       - PYTHONUNBUFFERED=1
+      - REPLICA_ID=A
       - GRPC_PORT=50051
-      - METRICS_PORT=9092
-    env_file:
-      - .env
-    depends_on:
-      - backend
+      - ENABLE_GRPC=true
+      - REPLICA_DELAY_SECONDS=${DELAY_A:-0}
+      - BATCH_RATE_LIMIT=${BATCH_RATE_LIMIT:-2000/minute}
+
+  app-b:
+    <<: *replica-base
+    container_name: vetlog-app-b
+    ports:
+      - "8002:8000"
+      - "50052:50051"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - REPLICA_ID=B
+      - GRPC_PORT=50051
+      - ENABLE_GRPC=true
+      - REPLICA_DELAY_SECONDS=${DELAY_B:-0}
+      - BATCH_RATE_LIMIT=${BATCH_RATE_LIMIT:-2000/minute}
+
+  app-c:
+    <<: *replica-base
+    container_name: vetlog-app-c
+    ports:
+      - "8003:8000"
+      - "50053:50051"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - REPLICA_ID=C
+      - GRPC_PORT=50051
+      - ENABLE_GRPC=true
+      - REPLICA_DELAY_SECONDS=${DELAY_C:-0}
+      - BATCH_RATE_LIMIT=${BATCH_RATE_LIMIT:-2000/minute}
 
   # ---------------------------------------------------------
-  # 2. React Vite Frontend
+  # 2. Envoy L7 Reverse Proxy & Load Balancer
+  # ---------------------------------------------------------
+  envoy:
+    image: envoyproxy/envoy:v1.30.1
+    container_name: vetlog-envoy
+    environment:
+      - ENVOY_UID=0
+    ports:
+      - "8080:8080"   # HTTP APIs & Ingestion
+      - "50050:50050" # gRPC Ingestion (HTTP/2 L7 Multiplexed)
+      - "9901:9901"   # Admin & Prometheus metrics
+    volumes:
+      - ./infra/envoy/${ENVOY_CONFIG:-envoy.yaml}:/etc/envoy/envoy.yaml:ro
+      - ./logs:/var/log/envoy
+    command: ["/usr/local/bin/envoy", "-c", "/etc/envoy/envoy.yaml"]
+    depends_on:
+      - app-a
+      - app-b
+      - app-c
+
+  # ---------------------------------------------------------
+  # 3. React Vite Frontend
   # ---------------------------------------------------------
   frontend:
     build:
       context: .
-      dockerfile: frontend.Dockerfile
+      dockerfile: infra/docker/frontend.Dockerfile
+    container_name: vetlog-frontend
     ports:
       - "5173:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules
     environment:
-      - VITE_API_URL=http://localhost:8000
+      - VITE_API_URL=http://localhost:8080
     depends_on:
-      - backend
+      - envoy
 
   # ---------------------------------------------------------
-  # 3. Prometheus (Metrics Brain)
+  # 4. Prometheus & Node Exporter (Direct Metrics Scraping)
   # ---------------------------------------------------------
   prometheus:
     image: prom/prometheus:latest
+    container_name: vetlog-prometheus
     ports:
       - "9090:9090"
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
     depends_on:
-      - backend
+      - app-a
+      - app-b
+      - app-c
+      - envoy
 
-  # ---------------------------------------------------------
-  # 4. Node Exporter (Hardware Metrics)
-  # ---------------------------------------------------------
   node-exporter:
     image: prom/node-exporter:latest
+    container_name: vetlog-node-exporter
     ports:
       - "9100:9100"
 
   # ---------------------------------------------------------
-  # 5. Grafana (Dashboard UI)
+  # 5. Grafana (Observability Dashboards)
   # ---------------------------------------------------------
   grafana:
     image: grafana/grafana:latest
+    container_name: vetlog-grafana
     ports:
       - "3000:3000"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
     depends_on:
       - prometheus
 
   # ---------------------------------------------------------
-  # 6. Elasticsearch (Log Database)
+  # 6. ELK Stack (Elasticsearch, Kibana, Filebeat)
   # ---------------------------------------------------------
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: vetlog-elasticsearch
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
       - ES_JAVA_OPTS=-Xms1g -Xmx1g
     ports:
-      - "9200:9200"
+      - "9900:9200"
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
 
-  # ---------------------------------------------------------
-  # 7. Kibana (Log Dashboard)
-  # ---------------------------------------------------------
   kibana:
     image: docker.elastic.co/kibana/kibana:8.15.0
+    container_name: vetlog-kibana
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
     ports:
@@ -120,17 +158,14 @@ services:
     depends_on:
       - elasticsearch
 
-  # ---------------------------------------------------------
-  # 8. Filebeat (Log Shipper)
-  # ---------------------------------------------------------
   filebeat:
     image: docker.elastic.co/beats/filebeat:8.15.0
+    container_name: vetlog-filebeat
     command: filebeat -e -strict.perms=false
     user: root
     volumes:
-      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./infra/observability/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - ./logs:/var/log/vetlog:ro
-      # Mount Docker socket to allow Filebeat to discover and read container logs
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       - elasticsearch

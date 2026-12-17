@@ -28,6 +28,11 @@ def run_grpc_demonstration(server_address: str = "localhost:50051"):
     print("=" * 70)
 
     channel = grpc.insecure_channel(server_address)
+    # Ensure channel connection is established before starting timed RPC calls
+    try:
+        grpc.channel_ready_future(channel).result(timeout=5.0)
+    except Exception:
+        pass
     stub = vetlog_ingest_pb2_grpc.IngestionServiceStub(channel)
 
     # --- Call 1: Successful Batch Ingestion ---
@@ -56,8 +61,8 @@ def run_grpc_demonstration(server_address: str = "localhost:50051"):
 
     try:
         t0 = time.time()
-        # Set strict RPC deadline: timeout=3.0 seconds
-        response = stub.IngestMessages(valid_request, timeout=3.0, metadata=metadata)
+        # Set RPC deadline: timeout=5.0 seconds
+        response = stub.IngestMessages(valid_request, timeout=5.0, metadata=metadata)
         elapsed = time.time() - t0
 
         print(f"Status: SUCCESS (grpc.StatusCode.OK)")
@@ -71,7 +76,7 @@ def run_grpc_demonstration(server_address: str = "localhost:50051"):
     # --- Call 2: Safe Repeat (Idempotency Verification) ---
     print("\n--- TEST 2: Safe Repeat (Idempotency Replay) ---")
     try:
-        response_replay = stub.IngestMessages(valid_request, timeout=3.0, metadata=metadata)
+        response_replay = stub.IngestMessages(valid_request, timeout=5.0, metadata=metadata)
         print(f"Status: SUCCESS (grpc.StatusCode.OK)")
         print(f"Response: status='{response_replay.status}', inserted={response_replay.inserted_count}")
         print(f"Details: {response_replay.error_detail}")

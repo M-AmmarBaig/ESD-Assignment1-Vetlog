@@ -1,0 +1,324 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "Request Rate & Traffic Share by Replica (1m Rate Window)",
+      "type": "row"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "Per-replica HTTP request rate over a 1m rate window, scraped directly from app-a, app-b, app-c.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 15, "lineWidth": 2, "spanNulls": false },
+          "unit": "reqps"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "last"] } },
+      "targets": [
+        {
+          "expr": "sum by (replica) (rate(http_requests_total[1m]))",
+          "legendFormat": "HTTP Replica {{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "HTTP Request Rate by Replica (1m window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "Per-replica gRPC request rate over a 1m rate window, scraped directly from app-a, app-b, app-c.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 15, "lineWidth": 2, "spanNulls": false },
+          "unit": "reqps"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
+      "id": 2,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "last"] } },
+      "targets": [
+        {
+          "expr": "sum by (replica) (rate(grpc_server_handled_total[1m]))",
+          "legendFormat": "gRPC Replica {{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "gRPC Request Rate by Replica (1m window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "Percentage share of total HTTP traffic handled by each replica (1m rate window).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 25, "lineWidth": 2, "spanNulls": false },
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
+      "id": 3,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "mean"] } },
+      "targets": [
+        {
+          "expr": "100 * (sum by (replica) (rate(http_requests_total[1m])) / ignoring(replica) group_left sum(rate(http_requests_total[1m])))",
+          "legendFormat": "HTTP Share: Replica {{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "HTTP Traffic Share (% per Replica, 1m window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "Percentage share of total gRPC traffic handled by each replica (1m rate window).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 25, "lineWidth": 2, "spanNulls": false },
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 9 },
+      "id": 4,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["last", "mean"] } },
+      "targets": [
+        {
+          "expr": "100 * (sum by (replica) (rate(grpc_server_handled_total[1m])) / ignoring(replica) group_left sum(rate(grpc_server_handled_total[1m])))",
+          "legendFormat": "gRPC Share: Replica {{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "gRPC Traffic Share (% per Replica, 1m window)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 17 },
+      "id": 200,
+      "title": "Active In-Flight Requests by Replica",
+      "type": "row"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "Instantaneous in-flight HTTP application requests per replica (excludes /metrics and /health).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 15, "lineWidth": 2, "spanNulls": false },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 18 },
+      "id": 5,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "last"] } },
+      "targets": [
+        {
+          "expr": "sum by (replica) (http_active_requests)",
+          "legendFormat": "Active HTTP: Replica {{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "HTTP Active Requests by Replica",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "Instantaneous in-flight gRPC calls per replica.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 15, "lineWidth": 2, "spanNulls": false },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 18 },
+      "id": 6,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "last"] } },
+      "targets": [
+        {
+          "expr": "sum by (replica) (grpc_server_active_requests)",
+          "legendFormat": "Active gRPC: Replica {{replica}}",
+          "refId": "A"
+        }
+      ],
+      "title": "gRPC Active Requests by Replica",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 26 },
+      "id": 300,
+      "title": "Response Time p50 / p95 by Replica (1m Rate Window)",
+      "type": "row"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "HTTP p50 and p95 latency per replica calculated via histogram_quantile over a 1m rate window.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 10, "lineWidth": 2, "spanNulls": false },
+          "unit": "s"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 27 },
+      "id": 7,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "last"] } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, replica) (rate(http_request_duration_seconds_bucket[1m])))",
+          "legendFormat": "HTTP p95 Replica {{replica}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, replica) (rate(http_request_duration_seconds_bucket[1m])))",
+          "legendFormat": "HTTP p50 Replica {{replica}}",
+          "refId": "B"
+        }
+      ],
+      "title": "HTTP p50 / p95 Response Time by Replica (1m window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "gRPC p50 and p95 latency per replica calculated via histogram_quantile over a 1m rate window.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 10, "lineWidth": 2, "spanNulls": false },
+          "unit": "s"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 27 },
+      "id": 8,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "last"] } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, replica) (rate(grpc_server_handling_seconds_bucket[1m])))",
+          "legendFormat": "gRPC p95 Replica {{replica}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, replica) (rate(grpc_server_handling_seconds_bucket[1m])))",
+          "legendFormat": "gRPC p50 Replica {{replica}}",
+          "refId": "B"
+        }
+      ],
+      "title": "gRPC p50 / p95 Response Time by Replica (1m window)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 35 },
+      "id": 400,
+      "title": "Errors by Status & Envoy Cluster Health",
+      "type": "row"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "Per-replica non-2xx HTTP responses and non-OK gRPC statuses, plus Envoy 5xx failover responses (1m window).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 15, "lineWidth": 2, "spanNulls": false },
+          "unit": "reqps"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 36 },
+      "id": 9,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["max", "last"] } },
+      "targets": [
+        {
+          "expr": "sum by (replica, status_code) (rate(http_requests_total{status_code!~\"2..\"}[1m]))",
+          "legendFormat": "HTTP {{status_code}} (Replica {{replica}})",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (replica, grpc_code) (rate(grpc_server_handled_total{grpc_code!=\"OK\"}[1m]))",
+          "legendFormat": "gRPC {{grpc_code}} (Replica {{replica}})",
+          "refId": "B"
+        },
+        {
+          "expr": "sum by (envoy_http_conn_manager_prefix, envoy_response_code) (rate(envoy_http_downstream_rq{envoy_response_code!~\"2..\"}[1m]))",
+          "legendFormat": "Envoy {{envoy_http_conn_manager_prefix}} HTTP {{envoy_response_code}}",
+          "refId": "C"
+        }
+      ],
+      "title": "Errors by Status (HTTP, gRPC & Envoy, 1m window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "description": "Envoy upstream cluster healthy vs total endpoints (tracks failover and recovery during Part D Experiment 3).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 20, "lineWidth": 2, "spanNulls": false },
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 36 },
+      "id": 10,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["min", "max", "last"] } },
+      "targets": [
+        {
+          "expr": "envoy_cluster_membership_healthy{envoy_cluster_name=~\"backend_http|backend_grpc\"}",
+          "legendFormat": "Healthy: {{envoy_cluster_name}}",
+          "refId": "A"
+        },
+        {
+          "expr": "envoy_cluster_membership_total{envoy_cluster_name=~\"backend_http|backend_grpc\"}",
+          "legendFormat": "Total: {{envoy_cluster_name}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Envoy Upstream Membership & Active Health Status",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["assignment3", "load-balancing", "envoy", "vetlog"],
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": ["1s", "2s", "5s", "10s", "30s", "1m"]
+  },
+  "timezone": "browser",
+  "title": "Vetlog AI - Assignment 3 Load Balancing & Observability",
+  "uid": "vetlog-a3-loadbalancer",
+  "version": 2
+}
