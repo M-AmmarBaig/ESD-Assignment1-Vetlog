@@ -1,42 +1,35 @@
 """
 Implementation of the IngestionServiceServicer for the gRPC microservice.
-Directly executes domain logic and SQLite queries without HTTP wrappers.
+Delegates deduplication, timestamp normalization, and atomic idempotency to
+app.services.ingestion so HTTP and gRPC enforce identical business rules.
 """
 
 import hashlib
+import os
 import time
-from datetime import datetime
 import grpc
 from loguru import logger
 
-from app.database import SessionLocal, RawMessage, IdempotencyRecord
+from app.database import SessionLocal
 from app.grpc_gen import vetlog_ingest_pb2, vetlog_ingest_pb2_grpc
 from app.grpc_server.metrics import vetlog_grpc_db_commit_duration_seconds
-
-
-def _parse_timestamp(ts: str) -> str:
-    ts = ts.strip()
-    if ts.startswith("202"):
-        return ts
-    try:
-        dt = datetime.strptime(ts, "%I:%M %p, %m/%d/%Y")
-        return dt.strftime("%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        pass
-    try:
-        dt = datetime.strptime(ts, "%I:%M %p, %d/%m/%Y")
-        return dt.strftime("%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        pass
-    return ts
+from app.services.ingestion import MessageInput, ingest_message_batch
 
 
 class IngestionServiceServicer(vetlog_ingest_pb2_grpc.IngestionServiceServicer):
     def IngestMessages(self, request, context):
-        start_time = time.time()
-        logger.info(f"gRPC IngestMessages called with {len(request.messages)} messages. IdempotencyKey='{request.idempotency_key}'")
+        start_time = time.perf_counter()
+        delay = float(os.environ.get("REPLICA_DELAY_SECONDS", "0"))
+        if delay > 0:
+            logger.warning(f"Injected delay on gRPC replica: sleeping {delay}s")
+            time.sleep(delay)
 
-        # 1. Validation Check
+        logger.info(
+            f"gRPC IngestMessages called with {len(request.messages)} messages. "
+            f"IdempotencyKey='{request.idempotency_key}'"
+        )
+
+        # 1. Validation
         if not request.messages:
             logger.warning("gRPC: InvalidArgument - Received empty message batch.")
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Batch payload must contain at least 1 message.")
@@ -48,87 +41,54 @@ class IngestionServiceServicer(vetlog_ingest_pb2_grpc.IngestionServiceServicer):
                     f"Message at index {idx} contains empty required fields (chat_name, sender, or text).",
                 )
 
-        # 2. Idempotency Calculation
-        payload_bytes = request.SerializeToString()
-        payload_hash = hashlib.sha256(payload_bytes).hexdigest()
+        # 2. Delegate to shared ingestion service
+        payload_hash = hashlib.sha256(request.SerializeToString()).hexdigest()
+        items = [
+            MessageInput(chat_name=m.chat_name, sender=m.sender, text=m.text, timestamp=m.timestamp)
+            for m in request.messages
+        ]
 
         db = SessionLocal()
         try:
-            if request.idempotency_key:
-                cached = db.query(IdempotencyRecord).filter_by(idempotency_key=request.idempotency_key).first()
-                if cached:
-                    if cached.request_hash == payload_hash:
-                        logger.info(f"gRPC Idempotency HIT: Key '{request.idempotency_key}' replayed.")
-                        return vetlog_ingest_pb2.IngestBatchResponse(
-                            status="idempotent_replay",
-                            inserted_count=0,
-                            duplicates_skipped=len(request.messages),
-                            error_detail="Request safely replayed from idempotency cache.",
-                        )
-                    else:
-                        logger.warning(f"gRPC Idempotency CONFLICT: Key '{request.idempotency_key}' reused with different payload.")
-                        context.abort(
-                            grpc.StatusCode.ALREADY_EXISTS,
-                            f"Idempotency key '{request.idempotency_key}' was previously used with an altered payload.",
-                        )
-
-            # 3. Deduplication and Ingestion
-            chat_names = {msg.chat_name for msg in request.messages}
-            existing = db.query(RawMessage).filter(RawMessage.chat_name.in_(chat_names)).all()
-            seen_signatures = {(msg.sender, msg.text, msg.timestamp) for msg in existing}
-
-            inserted_count = 0
-            duplicates_skipped = 0
-
-            for msg in request.messages:
-                normalized_ts = _parse_timestamp(msg.timestamp)
-                signature = (msg.sender, msg.text, normalized_ts)
-
-                if signature in seen_signatures:
-                    duplicates_skipped += 1
-                    continue
-
-                new_row = RawMessage(
-                    chat_name=msg.chat_name,
-                    sender=msg.sender,
-                    text=msg.text,
-                    timestamp=normalized_ts,
-                )
-                db.add(new_row)
-                seen_signatures.add(signature)
-                inserted_count += 1
-
-            # 4. Database Commit & Latency Tracking
-            commit_start = time.time()
-            db.commit()
-            commit_duration = time.time() - commit_start
-            vetlog_grpc_db_commit_duration_seconds.observe(commit_duration)
-
-            # 5. Persist Idempotency Record
-            if request.idempotency_key:
-                idempotency_entry = IdempotencyRecord(
-                    idempotency_key=request.idempotency_key,
-                    request_hash=payload_hash,
-                    response_status=201,
-                    response_body=f'{{"status": "created", "inserted_count": {inserted_count}}}',
-                )
-                db.add(idempotency_entry)
-                try:
-                    db.commit()
-                except Exception:
-                    db.rollback()
-
-            logger.info(f"gRPC IngestMessages completed in {time.time() - start_time:.3f}s (Inserted: {inserted_count}, Skipped: {duplicates_skipped})")
-            return vetlog_ingest_pb2.IngestBatchResponse(
-                status="success",
-                inserted_count=inserted_count,
-                duplicates_skipped=duplicates_skipped,
-                error_detail="",
+            outcome = ingest_message_batch(
+                db,
+                items,
+                idempotency_key=request.idempotency_key or None,
+                payload_hash=payload_hash,
             )
-
         except Exception as err:
             db.rollback()
             logger.error(f"gRPC IngestMessages unhandled error: {err}")
             context.abort(grpc.StatusCode.INTERNAL, f"Database transaction failed: {str(err)}")
         finally:
             db.close()
+
+        if outcome.status == "idempotent_replay":
+            logger.info(f"gRPC Idempotency HIT: Key '{request.idempotency_key}' replayed.")
+            return vetlog_ingest_pb2.IngestBatchResponse(
+                status="idempotent_replay",
+                inserted_count=0,
+                duplicates_skipped=len(request.messages),
+                error_detail="Request safely replayed from idempotency cache.",
+            )
+
+        if outcome.status == "conflict":
+            logger.warning(
+                f"gRPC Idempotency CONFLICT: Key '{request.idempotency_key}' reused with different payload."
+            )
+            context.abort(
+                grpc.StatusCode.ALREADY_EXISTS,
+                f"Idempotency key '{request.idempotency_key}' was previously used with an altered payload.",
+            )
+
+        vetlog_grpc_db_commit_duration_seconds.observe(outcome.commit_duration_s)
+        logger.info(
+            f"gRPC IngestMessages completed in {time.perf_counter() - start_time:.3f}s "
+            f"(Inserted: {outcome.inserted_count}, Skipped: {outcome.duplicates_skipped})"
+        )
+        return vetlog_ingest_pb2.IngestBatchResponse(
+            status="success",
+            inserted_count=outcome.inserted_count,
+            duplicates_skipped=outcome.duplicates_skipped,
+            error_detail="",
+        )

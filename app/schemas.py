@@ -61,17 +61,6 @@ class RawMessageOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class LLMConfigUpdate(BaseModel):
-    provider: str
-    model: str
-    api_key: str
-
-
-class LLMConfigResponse(BaseModel):
-    provider: str
-    model: str
-
-
 class UserRegisterRequest(BaseModel):
     username: str
     display_name: str

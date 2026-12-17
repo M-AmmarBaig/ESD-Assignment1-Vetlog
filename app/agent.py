@@ -53,10 +53,11 @@ async def init_checkpointer():
     global _agent_checkpointer
     db_path = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        "data", "vetlog.db",
+        "data", "checkpoints.db",
     )
-    conn = await aiosqlite.connect(db_path)
+    conn = await aiosqlite.connect(db_path, timeout=30.0)
     _agent_checkpointer = AsyncSqliteSaver(conn=conn)
+    await _agent_checkpointer.setup()
 
 
 def get_system_prompt() -> str:
@@ -356,13 +357,6 @@ def get_current_agent():
     global _agent_instance
     if _agent_instance is None:
         _agent_instance = initialize_agent()
-    return _agent_instance
-
-
-def reload_agent():
-    """Forces the agent to re-initialize with the current environment variables."""
-    global _agent_instance
-    _agent_instance = initialize_agent()
     return _agent_instance
 
 

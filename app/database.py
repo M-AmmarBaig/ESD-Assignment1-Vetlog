@@ -1,7 +1,6 @@
 from datetime import datetime, timezone
 import os
-from app.config import DATABASE_URL
-from app.metrics import raw_messages_total, raw_messages_last_captured_timestamp, raw_messages_db_size_bytes
+import time
 
 from sqlalchemy import (
     Column,
@@ -12,15 +11,13 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    event,
 )
-from sqlalchemy.event import api
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
-from sqlalchemy.sql.expression import false
-from sqlalchemy import event
-import time
 
 from app.config import DATABASE_URL
 from app.logger import logger
+from app.metrics import raw_messages_total, raw_messages_last_captured_timestamp, raw_messages_db_size_bytes
 
 engine = create_engine(
     DATABASE_URL,
@@ -30,13 +27,17 @@ engine = create_engine(
     },
     pool_size=5,
     max_overflow=10,
+    pool_pre_ping=True,
 )
 
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
     cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA journal_mode=WAL")
-    cursor.execute("PRAGMA busy_timeout=5000")
+    try:
+        cursor.execute("PRAGMA busy_timeout=30000")
+        cursor.execute("PRAGMA synchronous=NORMAL")
+    except Exception:
+        pass
     cursor.close()
 
 @event.listens_for(engine, "before_cursor_execute")
@@ -124,6 +125,20 @@ class IdempotencyRecord(Base):
 
 def init_db():
     Base.metadata.create_all(bind=engine)
+    with engine.connect() as conn:
+        try:
+            conn.exec_driver_sql("PRAGMA journal_mode=WAL")
+            conn.exec_driver_sql("PRAGMA synchronous=NORMAL")
+            conn.exec_driver_sql("PRAGMA wal_autocheckpoint=100")
+            for sql in (
+                "CREATE INDEX IF NOT EXISTS ix_raw_messages_dedup ON raw_messages (chat_name, sender, timestamp)",
+                "CREATE INDEX IF NOT EXISTS ix_raw_messages_captured_at ON raw_messages (captured_at DESC)",
+                "CREATE INDEX IF NOT EXISTS ix_conversation_logs_thread_user ON conversation_logs (thread_id, user_id)",
+            ):
+                conn.exec_driver_sql(sql)
+            conn.commit()
+        except Exception as e:
+            logger.warning(f"SQLite init pragmas/index skipped: {e}")
 
 
 def get_session():
@@ -138,20 +153,39 @@ def get_session():
 
 # Metrics 
 
+_count_cache = {"val": 0, "time": 0}
+_ts_cache = {"val": 0.0, "time": 0}
+
 def _count_raw_messages() -> int:
+    now = time.time()
+    if now - _count_cache["time"] < 15:
+        return _count_cache["val"]
     db = SessionLocal()
     try:
-        return db.query(RawMessage).count()
+        val = db.query(RawMessage).count()
+        _count_cache["val"] = val
+        _count_cache["time"] = now
+        return val
+    except Exception:
+        return _count_cache["val"]
     finally:
         db.close()
 
 raw_messages_total.set_function(_count_raw_messages)
 
 def _last_captured_timestamp() -> float:
+    now = time.time()
+    if now - _ts_cache["time"] < 15:
+        return _ts_cache["val"]
     db = SessionLocal()
     try:
         latest = db.query(RawMessage.captured_at).order_by(RawMessage.captured_at.desc()).first()
-        return latest[0].timestamp() if latest else 0
+        val = latest[0].timestamp() if latest else 0.0
+        _ts_cache["val"] = val
+        _ts_cache["time"] = now
+        return val
+    except Exception:
+        return _ts_cache["val"]
     finally:
         db.close()
 

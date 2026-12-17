@@ -35,15 +35,18 @@ def list_conversations(
         .all()
     )
 
+    seen = set()
     result = []
     for t in threads:
-        result.append(
-            ConversationThread(
-                thread_id=t.thread_id,
-                thread_name=t.thread_name,
-                updated_at=t.created_at,
+        if t.thread_id not in seen:
+            seen.add(t.thread_id)
+            result.append(
+                ConversationThread(
+                    thread_id=t.thread_id,
+                    thread_name=t.thread_name,
+                    updated_at=t.created_at,
+                )
             )
-        )
 
     return result
 

@@ -156,8 +156,17 @@ def logging_turns(
         report_path=report_path,
         table_path=table_path,
     )
-    db.add(log)
-    db.commit()
+    for attempt in range(5):
+        try:
+            db.add(log)
+            db.commit()
+            break
+        except Exception as e:
+            db.rollback()
+            if attempt < 4 and ("locked" in str(e).lower() or "busy" in str(e).lower()):
+                time.sleep(0.5)
+            else:
+                raise
     return next_turn
 
 
