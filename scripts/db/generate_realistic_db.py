@@ -10,7 +10,11 @@ import random
 import os
 from datetime import datetime, timedelta
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vetlog.db")
+DB_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "data",
+    "vetlog.db",
+)
 
 STAFF = {
     "Dr. Faraz": ["Dr. Faraz", "Dr Faraz", "Faraz", "Dr. Faraz Khan"],

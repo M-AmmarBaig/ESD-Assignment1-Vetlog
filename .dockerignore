@@ -1,0 +1,12 @@
+.git/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+frontend/node_modules/
+logs/
+data/
+.deepeval/
+.hallmark/
+*.mp4
+*.bak

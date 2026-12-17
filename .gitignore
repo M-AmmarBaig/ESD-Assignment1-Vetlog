@@ -23,23 +23,13 @@ yarn-error.log
 dist/
 build/
 
-# Database
-*.db
-*.db-*
-*.sqlite3
-
-# Logs & Observability
+# Runtime logs, SQLite data volumes, and local artifacts
 logs/
-*.log
-*.jsonl
-backend_logs.txt
-
-# Scratch and Temp files
-scratch/
-.idea/
-.vscode/
-*.swp
-.DS_Store
-
-# Temp Files
-docs/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.sqlite*
+*.bak
+.deepeval/
+.hallmark/
+*.mp4
