@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vetlog AI — Assignment 2 Presentation Title Slide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-dark: #0a0910;
+      --surface: rgba(22, 20, 34, 0.75);
+      --surface-border: rgba(255, 255, 255, 0.08);
+      --accent-violet: #8b5cf6;
+      --accent-emerald: #10b981;
+      --accent-cyan: #06b6d4;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: #f3f4f6;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    /* Ambient Background Glows */
+    .orb-1 {
+      position: absolute;
+      width: 650px;
+      height: 650px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.18) 0%, rgba(139, 92, 246, 0) 70%);
+      top: -150px;
+      left: -100px;
+      filter: blur(80px);
+      animation: floatOrb1 16s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .orb-2 {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0) 70%);
+      bottom: -150px;
+      right: -100px;
+      filter: blur(80px);
+      animation: floatOrb2 18s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .orb-3 {
+      position: absolute;
+      width: 450px;
+      height: 450px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(6, 182, 212, 0.12) 0%, rgba(6, 182, 212, 0) 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      filter: blur(100px);
+      animation: pulseGlow 10s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes floatOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(120px, 80px) scale(1.15); }
+    }
+
+    @keyframes floatOrb2 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-100px, -90px) scale(1.1); }
+    }
+
+    @keyframes pulseGlow {
+      0% { opacity: 0.4; transform: translate(-50%, -50%) scale(0.9); }
+      100% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.15); }
+    }
+
+    /* Subtle Architectural Grid Pattern */
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 30%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* Staggered Content Animation */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeInUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeInUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .delay-1 { animation-delay: 0.15s; }
+    .delay-2 { animation-delay: 0.30s; }
+    .delay-3 { animation-delay: 0.45s; }
+    .delay-4 { animation-delay: 0.60s; }
+    .delay-5 { animation-delay: 0.75s; }
+
+    /* Glass Container */
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid var(--surface-border);
+      box-shadow: 
+        0 20px 50px -10px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(255, 255, 255, 0.05),
+        inset 0 1px 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* Shimmer Effect on Gradient Text */
+    .gradient-text {
+      background: linear-gradient(135deg, #ffffff 15%, #d8b4fe 55%, #a7f3d0 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sub-gradient-text {
+      background: linear-gradient(135deg, #a78bfa 0%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Glowing Pulse Dot */
+    .status-pulse {
+      box-shadow: 0 0 14px #10b981;
+      animation: livePulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Editable Field Highlight */
+    .editable-field {
+      outline: none;
+      transition: all 0.2s ease;
+      cursor: text;
+    }
+    .editable-field:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 4px;
+    }
+    .editable-field:focus {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Glow Backgrounds -->
+  <div class="orb-1"></div>
+  <div class="orb-2"></div>
+  <div class="orb-3"></div>
+  <div class="bg-grid"></div>
+
+  <!-- Main Slide Frame (16:9 Aspect Ratio) -->
+  <main class="relative z-10 w-full max-w-6xl mx-6 glass-card rounded-3xl p-8 md:p-14 overflow-hidden">
+    
+    <!-- Top Meta Row -->
+    <header class="flex items-center justify-between border-b border-white/10 pb-6 mb-8 fade-up delay-1">
+      
+      <!-- Brand & Project Tag -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-purple-700 to-emerald-600 flex items-center justify-center shadow-lg shadow-purple-900/30">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base tracking-wider text-white">VETLOG AI</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-semibold border border-violet-500/30">v2.0 Enterprise</span>
+          </div>
+          <p class="text-xs text-slate-400 font-medium">Enterprise Veterinary Clinical Platform</p>
+        </div>
+      </div>
+
+      <!-- Live Environment Badge & Course Tag -->
+      <div class="flex items-center gap-4 text-xs">
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-emerald-400 font-mono">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 status-pulse"></span>
+          <span>Docker Stack: Healthy (9/9)</span>
+        </div>
+        <div class="text-right">
+          <div class="font-semibold text-slate-200">Enterprise Software Development</div>
+          <div class="text-slate-400 text-[11px]">Semester 5 • Fall 2026</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Titles -->
+    <section class="space-y-4 mb-10">
+      
+      <!-- Assignment Tag Pill -->
+      <div class="fade-up delay-2">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-violet-500/15 to-emerald-500/15 border border-violet-500/30 text-xs font-semibold text-violet-200 tracking-wide uppercase">
+          <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+          Assignment 2 Demonstration
+        </span>
+      </div>
+
+      <!-- Main Headline -->
+      <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1] gradient-text fade-up delay-3">
+        HTTP APIs, gRPC Microservice &amp; Observability
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="text-base md:text-lg text-slate-300 max-w-3xl leading-relaxed fade-up delay-4 font-normal">
+        Architectural modernization of high-volume veterinary message ingestion through 
+        <span class="text-emerald-300 font-semibold">idempotent REST APIs</span>, 
+        a standalone <span class="text-violet-300 font-semibold">gRPC microservice</span> with Protobuf contracts, 
+        and dual-target <span class="text-cyan-300 font-semibold">Prometheus &amp; Grafana</span> telemetry.
+      </p>
+    </section>
+
+    <!-- Architecture Pillars Row -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-10 fade-up delay-4 text-xs">
+      
+      <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 hover:border-violet-500/30 transition-colors">
+        <div class="text-base mb-1.5">🛡️</div>
+        <div class="font-bold text-slate-200">REST Modernization</div>
+        <div class="text-slate-400 text-[11px] mt-0.5">OpenAPI 3.1 &amp; Idempotency-Key</div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 hover:border-emerald-500/30 transition-colors">
+        <div class="text-base mb-1.5">⚡</div>
+        <div class="font-bold text-slate-200">gRPC Microservice</div>
+        <div class="text-slate-400 text-[11px] mt-0.5">HTTP/2 Protobuf on Port 50051</div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 hover:border-cyan-500/30 transition-colors">
+        <div class="text-base mb-1.5">📊</div>
+        <div class="font-bold text-slate-200">Dual Observability</div>
+        <div class="text-slate-400 text-[11px] mt-0.5">Prometheus RED &amp; Grafana Panels</div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5 hover:border-purple-500/30 transition-colors">
+        <div class="text-base mb-1.5">🔌</div>
+        <div class="font-bold text-slate-200">Client Resilience</div>
+        <div class="text-slate-400 text-[11px] mt-0.5">3-State Circuit Breaker &amp; Retries</div>
+      </div>
+
+    </div>
+
+    <!-- Presenter Footer -->
+    <footer class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-white/10 text-xs fade-up delay-5">
+      
+      <!-- Presenter Credentials (Click to Edit) -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-slate-800 border border-white/15 flex items-center justify-center font-bold text-white text-sm shadow-inner">
+          👨‍💻
+        </div>
+        <div>
+          <div class="flex items-center gap-2 text-sm font-bold text-white">
+            <span class="editable-field px-1" contenteditable="true" id="student-name" title="Click to edit your name">Faraz</span>
+            <span class="text-slate-500">•</span>
+            <span class="text-violet-300 font-mono text-xs editable-field px-1" contenteditable="true" id="student-id" title="Click to edit your ID">fa07821</span>
+          </div>
+          <p class="text-slate-400 text-[11px]">Habib University • Computer Science</p>
+        </div>
+      </div>
+
+      <!-- Presentation Utility Actions -->
+      <div class="flex items-center gap-2">
+        <span class="text-slate-500 text-[11px] hidden md:inline">Press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300 font-mono border border-slate-700">F11</kbd> for Fullscreen</span>
+        <button onclick="toggleFullScreen()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+          </svg>
+          <span>Fullscreen</span>
+        </button>
+      </div>
+
+    </footer>
+
+  </main>
+
+  <script>
+    // LocalStorage persistence for presenter name and ID
+    const nameEl = document.getElementById('student-name');
+    const idEl = document.getElementById('student-id');
+
+    if (localStorage.getItem('vetlog_presenter_name')) {
+      nameEl.innerText = localStorage.getItem('vetlog_presenter_name');
+    }
+    if (localStorage.getItem('vetlog_presenter_id')) {
+      idEl.innerText = localStorage.getItem('vetlog_presenter_id');
+    }
+
+    nameEl.addEventListener('input', () => {
+      localStorage.setItem('vetlog_presenter_name', nameEl.innerText.trim());
+    });
+    idEl.addEventListener('input', () => {
+      localStorage.setItem('vetlog_presenter_id', idEl.innerText.trim());
+    });
+
+    // Fullscreen Toggle
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.warn('Fullscreen request failed:', err);
+        });
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+  </script>
+</body>
+</html>

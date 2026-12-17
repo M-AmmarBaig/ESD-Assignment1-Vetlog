@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Partner Viva Cheat Sheet — Vetlog AI (Assignment 3)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --bg: #ffffff;
+      --card-bg: #f8fafc;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --heading: #0f172a;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --green: #16a34a;
+      --amber: #d97706;
+      --purple: #7c3aed;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 10pt;
+        padding: 0 !important;
+      }
+      .card {
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        page-break-inside: avoid;
+        margin-bottom: 12px !important;
+        padding: 14px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      h1 { font-size: 1.6rem !important; }
+      h2 { font-size: 1.15rem !important; margin-bottom: 8px !important; }
+      blockquote { background: #f1f5f9 !important; border-left: 4px solid #2563eb !important; }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f1f5f9;
+      color: var(--text);
+      line-height: 1.55;
+      margin: 0;
+      padding: 30px 15px;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 35px 40px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--heading);
+      margin: 0 0 6px 0;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin: 0 0 10px 0;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      background: var(--accent-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 15px;
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+
+    .card.blue { border-left: 5px solid var(--accent); }
+    .card.green { border-left: 5px solid var(--green); }
+    .card.amber { border-left: 5px solid var(--amber); }
+    .card.purple { border-left: 5px solid var(--purple); }
+
+    h2 {
+      font-size: 1.25rem;
+      color: var(--heading);
+      margin-top: 0;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h3 {
+      font-size: 1.05rem;
+      color: var(--heading);
+      margin: 14px 0 6px 0;
+    }
+
+    p { margin: 0 0 10px 0; }
+
+    blockquote {
+      margin: 0 0 12px 0;
+      padding: 12px 16px;
+      background: var(--accent-light);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      font-style: italic;
+      color: #1e3a8a;
+      font-size: 0.95rem;
+    }
+
+    ul, ol {
+      margin: 0 0 12px 0;
+      padding-left: 22px;
+    }
+
+    li { margin-bottom: 5px; }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88em;
+      background: #e2e8f0;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--heading);
+      font-weight: 700;
+    }
+
+    .print-btn {
+      position: fixed;
+      top: 20px;
+      right: 25px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      font-size: 0.9rem;
+    }
+    .print-btn:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+  <button class="print-btn no-print" onclick="window.print()">🖨️ Save as PDF / Print</button>
+
+  <div class="container">
+    <header>
+      <h1>Partner Viva Cheat Sheet: Vetlog AI</h1>
+      <p class="subtitle">Assignment 3: Load Balancing & Observability (Quick Presentation Guide)</p>
+      <span class="badge">Designed for your partner to read, understand, and ace the viva</span>
+    </header>
+
+    <!-- SECTION 1 -->
+    <div class="card blue">
+      <h2>🎙️ 1. The 30-Second Opening Script (Say This to the Professor)</h2>
+      <blockquote>
+        "My partner's project is <strong>Vetlog AI</strong>. It is an enterprise system for veterinary clinics.<br><br>
+        In busy pet clinics, doctors and nurses constantly share emergency patient notes, vitals, and surgical updates over WhatsApp. Vetlog captures those WhatsApp messages into a database and uses an AI agent to automatically generate pet medical summaries, clinical diagnoses, and clinic donation ledgers.<br><br>
+        In <strong>Assignment 1</strong>, he built the core app with an SQLite database and the AI agent.<br>
+        In <strong>Assignment 2</strong>, he added a high-speed gRPC service and compared its performance against standard REST APIs.<br>
+        In <strong>Assignment 3 (Current)</strong>, he scaled the backend horizontally by running <strong>three identical server replicas</strong> fronted by an <strong>Envoy Layer-7 Load Balancer</strong>. Envoy balances both HTTP web requests and gRPC calls using HTTP/2 stream multiplexing, detects server crashes within 4 seconds, and he also built a custom Python sliding-window load balancer."
+      </blockquote>
+    </div>
+
+    <!-- SECTION 2 -->
+    <div class="card">
+      <h2>🏥 2. What Does the App Do? (The Real-World Story)</h2>
+      <ol>
+        <li><strong>The Problem:</strong> Veterinary staff text in WhatsApp groups all day (e.g. <em>"Dog in Room 3 has a high fever, gave 5ml saline, owner donated $40"</em>). Important medical and financial info gets buried in chat.</li>
+        <li><strong>The Ingestion:</strong> Vetlog ingests these incoming chat messages into a central database.</li>
+        <li><strong>The AI Agent:</strong> Reads the chat logs and produces clinical medical records for pets and tracks clinic donation accounts.</li>
+        <li><strong>The Web Dashboard:</strong> A frontend UI where clinic doctors can view logs, chat with the AI assistant, and export reports.</li>
+      </ol>
+    </div>
+
+    <!-- SECTION 3 -->
+    <div class="card green">
+      <h2>⚖️ 3. Why Load Balancing in Assignment 3?</h2>
+      <p>If 100 clinic staff members send messages simultaneously during an emergency rush, <strong>a single server</strong> gets slow or crashes. We solved this by:</p>
+      <ul>
+        <li>Running <strong>three identical server copies</strong> (called <strong>Replicas A, B, and C</strong>).</li>
+        <li>Putting an <strong>Envoy Layer-7 Proxy</strong> in front as a traffic controller to spread incoming calls evenly.</li>
+        <li>Connecting all 3 replicas to the <strong>same shared SQLite database</strong> using Write-Ahead Logging (WAL mode) so they never conflict.</li>
+      </ul>
+    </div>
+
+    <!-- SECTION 4 -->
+    <div class="card purple">
+      <h2>❓ 4. The 6 Questions the Professor Will Likely Ask (Cheat Sheet)</h2>
+
+      <h3>Q1: "What is Envoy, and why Layer 7 instead of Layer 4?"</h3>
+      <p><strong>Answer:</strong> <em>"Envoy is a high-performance reverse proxy. Layer 4 only looks at basic TCP network connections, while Layer 7 looks inside the actual application requests (HTTP and gRPC). Because our app uses <strong>gRPC</strong>, clients keep one long connection open. A Layer 4 balancer would send the entire connection—and every single call on it—to just <strong>one server</strong>! Envoy operates at Layer 7, so it opens the HTTP/2 connection and distributes <strong>each individual RPC call</strong> across all 3 replicas."</em></p>
+      <p><em>(Analogy: Layer 4 sends a full bus of 50 passengers to one restaurant counter; Layer 7 lets each passenger pick the fastest open counter.)</em></p>
+
+      <h3>Q2: "What 3 experiments did you run in Part D?"</h3>
+      <p><strong>Answer:</strong></p>
+      <ul>
+        <li><strong>1. Weighted Round Robin (2:1:1):</strong> We gave Server A twice the weight of B and C. <em>Result:</em> Server A took <strong>50%</strong> of the traffic, while B and C took <strong>25% each</strong>.</li>
+        <li><strong>2. Least Request with a Degraded Server:</strong> We injected a 100ms artificial delay on Server B. Envoy noticed requests were piling up on B and automatically routed <strong>~90% of new traffic to Servers A and C</strong>, protecting users from slowdowns.</li>
+        <li><strong>3. Failure & Recovery (Failover):</strong> Envoy checked <code>GET /health</code> every 2 seconds. When we killed Server B mid-run (<code>docker compose kill app-b</code>), Envoy detected the crash in <strong>~4 seconds</strong> and cleanly rerouted 100% of traffic 50/50 between A and C with near-zero errors.</li>
+      </ul>
+
+      <h3>Q3: "If you have 3 servers, how do they handle the database and data safety?"</h3>
+      <p><strong>Answer:</strong> <em>"All 3 replicas mount the <strong>same SQLite database file</strong> (<code>vetlog.db</code>) with WAL mode enabled and a 15-second busy timeout. They also share an <code>idempotency_records</code> table: if a network glitch causes a client to send the same message twice, whichever server receives the duplicate recognizes the key and does not save duplicate records."</em></p>
+
+      <h3>Q4: "How do you know which replica handled each request?"</h3>
+      <p><strong>Answer:</strong> <em>"Each server container injects an ID into the response headers (e.g. <code>X-Replica-ID: A</code> for HTTP, and <code>x-replica-id: A</code> for gRPC). Envoy logs this in its access logs, and our test scripts read the header to calculate traffic distribution."</em></p>
+
+      <h3>Q5: "How does your monitoring/observability work?"</h3>
+      <p><strong>Answer:</strong> <em>"We have Prometheus scraping metrics directly from each replica (ports 8000 and 9092) and from Envoy (port 9901). Grafana displays real-time graphs of request rates, percentage traffic share, and p95 latency. Filebeat ships Envoy's JSON access logs to Elasticsearch so we can search them in Kibana."</em></p>
+
+      <h3>Q6: "Did you build anything custom beyond Envoy?"</h3>
+      <p><strong>Answer:</strong> <em>"Yes! He built a <strong>Custom Sliding-Window Latency-Aware Load Balancer</strong> in Python (<code>scripts/custom_load_balancer.py</code>). It tracks the latency of the last 25 requests for each server in a sliding window and routes the next request to whichever server is currently fastest. It also probes <code>/health</code> every 2 seconds to evict dead servers."</em></p>
+    </div>
+
+    <!-- SECTION 5 -->
+    <div class="card amber">
+      <h2>📖 5. Quick Jargon Translator (If the Professor Throws Buzzwords)</h2>
+      <table>
+        <thead>
+          <tr><th>Term</th><th>What to Say in Plain English</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Replica</strong></td><td>An identical copy of the backend server running in Docker (<code>app-a</code>, <code>app-b</code>, <code>app-c</code>).</td></tr>
+          <tr><td><strong>Envoy</strong></td><td>The traffic cop that sits in front of the servers and directs incoming requests.</td></tr>
+          <tr><td><strong>gRPC</strong></td><td>Google's fast, binary protocol for server communication (much faster than JSON).</td></tr>
+          <tr><td><strong>HTTP/2 Multiplexing</strong></td><td>Sending multiple requests over a single connection simultaneously without queuing.</td></tr>
+          <tr><td><strong>Idempotency</strong></td><td>Preventing duplicate database rows if a client retries the same message.</td></tr>
+          <tr><td><strong>Active Health Check</strong></td><td>The load balancer pinging <code>/health</code> every 2s to make sure a server hasn't crashed.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SECTION 6 -->
+    <div class="card blue">
+      <h2>🎯 6. One-Line Summary to Remember</h2>
+      <p style="font-weight: 700; margin: 0; color: #1e3a8a;">
+        "Vetlog AI is an AI WhatsApp logger for vet clinics that uses 3 server replicas and an Envoy Layer-7 load balancer to ensure high-speed, crash-proof, multiplexed message ingestion."
+      </p>
+    </div>
+  </div>
+
+</body>
+</html>

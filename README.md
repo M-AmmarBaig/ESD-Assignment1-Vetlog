@@ -14,6 +14,33 @@ Vetlog AI is a comprehensive assistant designed to ingest, process, and query Wh
 
 ---
 
+## Project Structure
+
+```text
+ESD-Assignment1-Vetlog/
+├── app/                     # FastAPI backend, embedded gRPC server, shared services, routers
+│   ├── grpc_gen/            # Generated Protobuf stubs
+│   ├── grpc_server/         # gRPC servicer, metrics/tracing interceptor, server entrypoint
+│   ├── routers/             # HTTP API route handlers
+│   └── services/            # Shared domain services (ingestion, dedup, idempotency)
+├── data/                    # Shared SQLite WAL databases (vetlog.db, checkpoints.db)
+├── docs/                    # OpenAPI spec, A2/A3 reports, presentations, design docs
+├── frontend/                # React 18 + Vite UI
+├── infra/                   # Dockerfiles, Envoy configs, Prometheus, Filebeat, Grafana
+│   ├── docker/              # backend.Dockerfile, frontend.Dockerfile
+│   ├── envoy/               # envoy-part-a, envoy, envoy-weighted, envoy-least-request, envoy-health-check
+│   └── observability/       # prometheus.yml, filebeat.yml, grafana/provisioning/
+├── logs/                    # Runtime JSONL logs (access.jsonl, vetlog-{A,B,C}.jsonl)
+├── protos/                  # vetlog_ingest.proto
+├── scripts/                 # A2/A3 clients, fixed-rate traffic generator, custom LB, DB utilities
+├── tests/                   # DeepEval & integration test suite
+├── whatsapp_extension/      # Chrome scraper extension
+├── docker-compose.yml       # Full-stack multi-replica orchestration
+└── requirements.txt
+```
+
+---
+
 ## Setup & Configuration
 
 ### 1. Environment Variables
@@ -105,9 +132,10 @@ By default, Kibana's Discover tab shows raw JSON documents. To make it readable:
 | `/chat/stream/` | Send a message, stream response (SSE) |
 | `/logs/client` | Ingest React frontend crashes |
 | `/usage/` | Token/cost stats |
-| `/api/config/llm` | Get/set AI provider (GET/POST) |
+| `/api/user/settings` | Encrypted per-user LLM provider settings (GET/PUT) |
+| `/api/v1/messages/batch` | Idempotent HTTP batch ingestion (POST) |
 | `/reports/{filename}` | View or export a report |
-| `/webhook/extension/batch/` | Ingest WhatsApp messages |
+| `/webhook/extension/batch/` | Ingest WhatsApp messages from Chrome extension |
 
 ---
 
@@ -125,8 +153,7 @@ The `whatsapp_extension/` folder is a Chrome extension that scrapes WhatsApp Web
 
 **Load Testing (Locust):**
 ```bash
-source .venv/bin/activate
-locust -f locustfile.py
+locust -f scripts/load_testing/locustfile.py
 ```
 Open `http://localhost:8089` to swarm the API.
 Increase or decrease con-current viewers to test system under various loads.
@@ -174,9 +201,135 @@ docker compose up -d --build
 
 ---
 
+## Assignment 3: Load Balancing and Observability
+
+Three identical application replicas (`app-a`, `app-b`, `app-c`) run both FastAPI (HTTP `:8000`) and the embedded gRPC server (`:50051`) fronted by an Envoy v1.30.1 L7 reverse proxy (`:8080` HTTP, `:50050` gRPC HTTP/2, `:9901` admin/metrics). Prometheus scrapes each replica (`app-a:8000`, `app-b:8000`, `app-c:8000`) and Envoy (`envoy:9901`) directly — never through the balanced route. Envoy JSON access logs (`/var/log/envoy/access.jsonl`) and per-replica application logs (`logs/vetlog-{A,B,C}.jsonl`, `logs/grpc-{A,B,C}.jsonl`) are shipped via Filebeat to Elasticsearch/Kibana with shared `trace_id` and `replica_id` fields.
+
+### 1. Setup & Launch Stack
+
+```powershell
+# Build and start all 3 replicas, Envoy, Prometheus, Grafana, Elasticsearch, Kibana, Filebeat
+docker compose up -d --build
+
+# Verify all replicas and Envoy are running
+docker compose ps
+```
+
+- **Envoy HTTP Entrypoint:** `http://localhost:8080`
+- **Envoy gRPC Entrypoint (HTTP/2):** `localhost:50050`
+- **Envoy Admin / Stats:** `http://localhost:9901/clusters` and `http://localhost:9901/stats/prometheus`
+- **Prometheus Targets (Direct Scrape):** `http://localhost:9090/targets`
+- **Grafana Dashboard:** `http://localhost:3000` -> *Vetlog Services / Vetlog AI - Assignment 3 Load Balancing & Observability* (`infra/observability/grafana/provisioning/dashboards/assignment3-load-balancing.json`)
+- **Elasticsearch:** `http://localhost:9900` | **Kibana:** `http://localhost:5601`
+
+### 2. Part A & B — Baseline (Replica A Only)
+
+```powershell
+# Route HTTP and gRPC to Replica A only (B and C stay running and idle)
+$env:ENVOY_CONFIG="envoy-part-a.yaml"
+$env:DELAY_B="0"
+docker compose up -d envoy
+
+# Run fixed-rate HTTP and gRPC baselines (retries & circuit breakers disabled)
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol http --rate 20 --duration 60
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol grpc --rate 20 --duration 60
+```
+
+### 3. Part C — Equal-Weight Round Robin (1:1:1)
+
+```powershell
+# Enable all 3 replicas in Envoy with equal-weight ROUND_ROBIN (HTTP + HTTP/2 gRPC)
+$env:ENVOY_CONFIG="envoy.yaml"
+$env:DELAY_B="0"
+docker compose up -d envoy
+
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol http --rate 20 --duration 60
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol grpc --rate 20 --duration 60
+```
+
+### 4. Part D — Experiments
+
+#### Experiment 1: Weighted Round Robin (2:1:1)
+```powershell
+$env:ENVOY_CONFIG="envoy-weighted.yaml"
+$env:DELAY_B="0"
+docker compose up -d envoy
+
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol http --rate 20 --duration 60
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol grpc --rate 20 --duration 60
+```
+
+#### Experiment 2: Round Robin vs. Least Request (Degraded Replica B)
+```powershell
+# Inject a 250ms fixed delay into Replica B (equal weights)
+$env:DELAY_B="0.25"
+
+# 2a. Run with Round Robin
+$env:ENVOY_CONFIG="envoy.yaml"
+docker compose up -d app-b envoy
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol http --rate 20 --duration 60
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol grpc --rate 20 --duration 60
+
+# 2b. Run with Least Request (choice_count=2) under identical delay & workload
+$env:ENVOY_CONFIG="envoy-least-request.yaml"
+docker compose up -d envoy
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol http --rate 20 --duration 60
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol grpc --rate 20 --duration 60
+```
+
+#### Experiment 3: Failure and Recovery (Active Health Checks)
+```powershell
+# Restore equal weights & zero delay; enable Envoy active health checks (interval=2s, timeout=1s, thresholds=2/2)
+$env:DELAY_B="0"
+$env:ENVOY_CONFIG="envoy-health-check.yaml"
+docker compose up -d app-b envoy
+
+# Terminal 1: Run workload with per-second timeline (repeat separately for --protocol grpc)
+.\venv\Scripts\python.exe scripts\fixed_rate_traffic.py --protocol http --rate 20 --duration 60 --timeline
+
+# Terminal 2: During traffic (~T+15s), stop Replica B, wait ~20s, then restart it (~T+35s)
+docker compose stop app-b
+# ... wait 20 seconds ...
+docker compose start app-b
+```
+
+### 5. Recovery / Restore Healthy Defaults
+
+```powershell
+$env:ENVOY_CONFIG="envoy.yaml"
+$env:DELAY_A="0"
+$env:DELAY_B="0"
+$env:DELAY_C="0"
+docker compose up -d app-a app-b app-c envoy
+```
+
+### 6. Correlated Envoy + Replica Log Search (Elasticsearch / Kibana)
+
+Pick any `Sample Trace ID` printed by `fixed_rate_traffic.py` and search in Kibana Discover (`filebeat-*`) or via Elasticsearch:
+```powershell
+# KQL filter in Kibana Discover:
+#   trace_id: "<sample-trace-id>"
+# Or via curl/PowerShell against Elasticsearch:
+Invoke-RestMethod "http://localhost:9900/filebeat-*/_search?q=trace_id:<sample-trace-id>&size=10"
+```
+This returns both the Envoy access log event (`log_source: "envoy"`, `replica_id`, `upstream_host`, `trace_id`) and the backend replica log event (`record.extra.replica_id`, `record.extra.trace_id`) in one search.
+
+### 7. Custom Sliding-Window Load Balancer (Mini-Assignment)
+
+```powershell
+# Run standalone simulation benchmark
+.\venv\Scripts\python.exe scripts\custom_load_balancer.py --demo
+
+# Or run live reverse proxy on port 8090 fronting localhost:8001-8003
+.\venv\Scripts\python.exe scripts\custom_load_balancer.py --port 8090
+```
+
+---
+
 ## Tech Stack
 
 - **Backend:** Python, FastAPI, gRPC, Protocol Buffers, Slowapi, LangGraph, SQLAlchemy, SQLite (WAL)
+- **Load Balancing:** Envoy Proxy v1.30.1 (L7 HTTP/1.1 + HTTP/2 gRPC), Custom Sliding-Window Python LB
 - **Frontend:** React 18, Vite, Framer Motion, React Markdown
 - **Observability:** Elasticsearch, Kibana, Filebeat, Loguru, Prometheus, Grafana
 - **LLM providers:** Ollama, Gemini, Groq, Mistral, Cerebras, OpenRouter, OpenAI

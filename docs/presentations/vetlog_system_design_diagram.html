@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vetlog AI — High Level System Architecture</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #334155;
+    }
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+    .badge-a1 {
+      background-color: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+    .badge-a2 {
+      background-color: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+  </style>
+</head>
+<body class="p-4 md:p-6 min-h-screen">
+
+  <!-- Header Banner -->
+  <div class="max-w-7xl mx-auto mb-6 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-lg">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 bg-red-600 text-white font-extrabold text-sm rounded-md tracking-wider uppercase">VETLOG AI</span>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight">System Design & High-Level Architecture</h1>
+        </div>
+        <p class="text-xs md:text-sm text-[var(--muted-foreground)] mt-1">
+          Enterprise Veterinary Platform: Modernized REST APIs, Independent gRPC Microservice, and Dual-Target Observability
+        </p>
+      </div>
+
+      <!-- Legend -->
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full badge-a1 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-blue-500"></span> Assignment 1: Observability
+        </span>
+        <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full badge-a2 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Assignment 2: REST, gRPC & Parity
+        </span>
+      </div>
+    </div>
+
+    <!-- Interactive Filter Buttons -->
+    <div class="mt-4 pt-4 border-t border-[var(--border)] flex flex-wrap gap-2 text-xs">
+      <span class="text-[var(--muted-foreground)] self-center font-medium mr-2">Highlight Flow:</span>
+      <button onclick="setFlow('all')" id="btn-all" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition">Full Architecture</button>
+      <button onclick="setFlow('http')" id="btn-http" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] hover:bg-[var(--border)] transition">HTTP / REST Path</button>
+      <button onclick="setFlow('grpc')" id="btn-grpc" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] hover:bg-[var(--border)] transition">gRPC Microservice Path</button>
+      <button onclick="setFlow('telemetry')" id="btn-telemetry" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] hover:bg-[var(--border)] transition">Observability (ELK + Prometheus)</button>
+    </div>
+  </div>
+
+  <!-- Main Architecture Grid -->
+  <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- COLUMN 1: CLIENTS & CALLERS (3 Cols) -->
+    <div class="lg:col-span-3 flex flex-col gap-4">
+      <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] flex items-center gap-2">
+        <span>1. Ingress Clients</span>
+        <span class="h-px flex-1 bg-[var(--border)]"></span>
+      </div>
+
+      <!-- Client Card 1: WhatsApp Extension -->
+      <div id="card-whatsapp" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">💬</span>
+            <h3 class="font-bold text-sm">WhatsApp Extension</h3>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-medium">Browser Ingress</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Scrapes clinical veterinary group chats into raw batch payloads.</p>
+        <div class="mt-3 pt-2 border-t border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">
+          Calls: <code class="text-blue-400 font-mono">POST /api/v1/messages/batch</code>
+        </div>
+      </div>
+
+      <!-- Client Card 2: Resilient HTTP Caller -->
+      <div id="card-http-caller" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🛡️</span>
+            <h3 class="font-bold text-sm">Resilient HTTP Client</h3>
+          </div>
+          <span class="badge-a2 text-[11px] px-2 py-0.5 rounded font-semibold">Part A (40M)</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]"><code class="font-mono text-emerald-400">scripts/resilient_http_caller.py</code></p>
+        <ul class="mt-2 text-xs text-[var(--muted-foreground)] space-y-1">
+          <li class="flex items-center gap-1.5">• <span>1.5s Client Timeout</span></li>
+          <li class="flex items-center gap-1.5">• <span>Exponential Backoff + Jitter</span></li>
+          <li class="flex items-center gap-1.5">• <span>3-State Circuit Breaker</span></li>
+        </ul>
+      </div>
+
+      <!-- Client Card 3: Dedicated gRPC Client -->
+      <div id="card-grpc-caller" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">⚡</span>
+            <h3 class="font-bold text-sm">Python gRPC Caller</h3>
+          </div>
+          <span class="badge-a2 text-[11px] px-2 py-0.5 rounded font-semibold">Part B (30M)</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]"><code class="font-mono text-emerald-400">scripts/grpc_caller.py</code></p>
+        <ul class="mt-2 text-xs text-[var(--muted-foreground)] space-y-1">
+          <li class="flex items-center gap-1.5">• <span>HTTP/2 Binary Streaming</span></li>
+          <li class="flex items-center gap-1.5">• <span>2.0s RPC Deadlines</span></li>
+          <li class="flex items-center gap-1.5">• <span>Trace ID Metadata Injector</span></li>
+        </ul>
+      </div>
+
+      <!-- Client Card 4: Web Frontend -->
+      <div id="card-frontend" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">💻</span>
+            <h3 class="font-bold text-sm">React / Vite UI</h3>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-medium">Port 5173</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Veterinarian web interface for patient records and chat history.</p>
+      </div>
+    </div>
+
+    <!-- COLUMN 2: CORE SERVICES & DUAL CALL-PATH (6 Cols) -->
+    <div class="lg:col-span-6 flex flex-col gap-4">
+      <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] flex items-center gap-2">
+        <span>2. Processing Engine & Dual Call-Path Architecture</span>
+        <span class="h-px flex-1 bg-[var(--border)]"></span>
+      </div>
+
+      <!-- SERVICE 1: FastAPI REST Backend -->
+      <div id="card-backend" class="bg-[var(--card)] border-2 border-blue-500/50 rounded-2xl p-5 shadow-sm relative transition-all duration-300">
+        <div class="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-base">🌐</div>
+            <div>
+              <h2 class="font-bold text-base">FastAPI Backend Gateway</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">Docker Container • Port 8000</span>
+            </div>
+          </div>
+          <span class="badge-a2 text-xs px-2.5 py-1 rounded-full font-semibold">Part A Modernization</span>
+        </div>
+
+        <!-- Inner Gateway Pipeline Features -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+          <!-- Filter 1: Inbound & Limiter -->
+          <div class="bg-[var(--background)] p-3 rounded-xl border border-[var(--border)]">
+            <div class="text-[11px] font-bold text-amber-400 uppercase tracking-wider mb-1">Rate Limiter</div>
+            <div class="text-xs font-semibold">Slowapi Token Bucket</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-1">30 req/min per IP. Returns 429 + Retry-After.</p>
+          </div>
+
+          <!-- Filter 2: Idempotency Engine -->
+          <div class="bg-[var(--background)] p-3 rounded-xl border border-[var(--border)]">
+            <div class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-1">Idempotency</div>
+            <div class="text-xs font-semibold">Idempotency-Key</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-1">SHA-256 hash lookup. Emits X-Cache-Lookup HIT/MISS.</p>
+          </div>
+
+          <!-- Filter 3: Trace Interceptor -->
+          <div class="bg-[var(--background)] p-3 rounded-xl border border-[var(--border)]">
+            <div class="text-[11px] font-bold text-blue-400 uppercase tracking-wider mb-1">Correlation</div>
+            <div class="text-xs font-semibold">X-Request-ID</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-1">Propagates client trace ID to Loguru & JSONL logs.</p>
+          </div>
+        </div>
+
+        <!-- Endpoints & OpenAPI Spec -->
+        <div class="mt-4 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-between text-xs">
+          <div>
+            <span class="font-mono text-emerald-400 font-bold">POST</span>
+            <span class="font-mono ml-1 font-semibold text-slate-200">/api/v1/messages/batch</span>
+            <span class="ml-2 text-[var(--muted-foreground)]">(RFC 7807 Problem Details)</span>
+          </div>
+          <span class="font-mono text-xs text-blue-400">docs/openapi.json</span>
+        </div>
+      </div>
+
+      <!-- SERVICE 2: Standalone gRPC Microservice -->
+      <div id="card-grpc" class="bg-[var(--card)] border-2 border-emerald-500/50 rounded-2xl p-5 shadow-sm relative transition-all duration-300">
+        <div class="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-base">⚡</div>
+            <div>
+              <h2 class="font-bold text-base">Standalone gRPC Ingestion Service</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">Docker Container (<code class="font-mono text-emerald-400">grpc-service</code>) • Ports 50051 / 9092</span>
+            </div>
+          </div>
+          <span class="badge-a2 text-xs px-2.5 py-1 rounded-full font-semibold">Part B Microservice</span>
+        </div>
+
+        <!-- Inner Microservice Capabilities -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+          <div class="bg-[var(--background)] p-3 rounded-xl border border-[var(--border)]">
+            <div class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-1">Contract</div>
+            <div class="text-xs font-semibold font-mono text-slate-200">protos/vetlog_ingest.proto</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-1">IngestionService.IngestMessages with binary Protobuf encoding (473B wire size).</p>
+          </div>
+
+          <div class="bg-[var(--background)] p-3 rounded-xl border border-[var(--border)]">
+            <div class="text-[11px] font-bold text-blue-400 uppercase tracking-wider mb-1">Server Interceptors</div>
+            <div class="text-xs font-semibold text-slate-200">Metadata Trace & Metrics</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-1">Extracts `x-request-id`, records status code parity (OK, INVALID_ARGUMENT).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI CORE: LangGraph Agent Engine -->
+      <div id="card-agent" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm relative transition-all duration-300">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🧠</span>
+            <h3 class="font-bold text-sm">LangGraph AI Clinical Agent</h3>
+          </div>
+          <span class="badge-a1 text-[11px] px-2 py-0.5 rounded font-semibold">Domain Engine</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Clinical entity extraction, veterinarian summarization, SOAP notes, and stateful checkpointing.
+        </p>
+      </div>
+    </div>
+
+    <!-- COLUMN 3: PERSISTENCE & OBSERVABILITY (3 Cols) -->
+    <div class="lg:col-span-3 flex flex-col gap-4">
+      <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] flex items-center gap-2">
+        <span>3. Shared Persistence</span>
+        <span class="h-px flex-1 bg-[var(--border)]"></span>
+      </div>
+
+      <!-- DATABASE: SQLite WAL -->
+      <div id="card-db" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">💾</span>
+            <h3 class="font-bold text-sm">SQLite WAL Database</h3>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono">data/vetlog.db</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Shared volume mount between FastAPI and gRPC services.</p>
+        <div class="mt-3 space-y-1.5 text-xs">
+          <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-bold text-[11px] text-emerald-400">PRAGMA journal_mode=WAL</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Non-blocking concurrent reads & writes</div>
+          </div>
+          <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-bold text-[11px] text-blue-400">PRAGMA busy_timeout=5000</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Zero lock crashes during write bursts</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] flex items-center gap-2 mt-2">
+        <span>4. Telemetry (Part C)</span>
+        <span class="h-px flex-1 bg-[var(--border)]"></span>
+      </div>
+
+      <!-- TELEMETRY STACK: Prometheus & Grafana -->
+      <div id="card-prom" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📊</span>
+            <h3 class="font-bold text-sm">Prometheus & Grafana</h3>
+          </div>
+          <span class="badge-a2 text-[11px] px-2 py-0.5 rounded font-semibold">Part C (30M)</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Scrapes backend (:8000) & gRPC (:9092) every 5 seconds.</p>
+        <div class="mt-2 text-xs space-y-1">
+          <div class="text-[var(--muted-foreground)]">• <strong>Dashboard 1:</strong> System Health & RED</div>
+          <div class="text-emerald-400 font-semibold">• <strong>Dashboard 2:</strong> HTTP vs gRPC Comparison</div>
+        </div>
+      </div>
+
+      <!-- LOGGING STACK: Filebeat & ELK -->
+      <div id="card-elk" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🪵</span>
+            <h3 class="font-bold text-sm">Filebeat + ELK Stack</h3>
+          </div>
+          <span class="badge-a1 text-[11px] px-2 py-0.5 rounded font-semibold">Assignment 1</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Tails <code class="font-mono text-[11px] text-amber-300">logs/app.jsonl</code> & <code class="font-mono text-[11px] text-amber-300">logs/grpc.jsonl</code>, indexes in Elasticsearch, queries in Kibana.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Panel: Architectural Comparison Takeaways -->
+  <div class="max-w-7xl mx-auto mt-6 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-lg">
+    <div class="flex items-center gap-2 mb-3">
+      <span class="text-base">⚖️</span>
+      <h3 class="font-bold text-sm">Architectural Synthesis: Why Dual Call-Path?</h3>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+        <div class="font-bold text-blue-400 mb-1 flex items-center gap-1.5">
+          <span>🌐</span> North-South Traffic: REST API (FastAPI)
+        </div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          Best suited for <strong>external clients, webhooks, and browsers</strong>. Provides universal compatibility, human-readable JSON payloads for easy debugging, standard HTTP caching semantics, and RFC 7807 problem details.
+        </p>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+        <div class="font-bold text-emerald-400 mb-1 flex items-center gap-1.5">
+          <span>⚡</span> East-West Traffic: gRPC Microservice
+        </div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          Best suited for <strong>internal microservice-to-microservice communication</strong>. Delivers strict compile-time schema safety, compact binary Protobuf wire size (~473B vs 480B), and multiplexed HTTP/2 streaming with sub-millisecond execution.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setFlow(flow) {
+      // Reset button styles
+      ['all', 'http', 'grpc', 'telemetry'].forEach(id => {
+        const btn = document.getElementById('btn-' + id);
+        if (id === flow) {
+          btn.className = "px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] hover:bg-[var(--border)] transition";
+        }
+      });
+
+      const cards = {
+        whatsapp: document.getElementById('card-whatsapp'),
+        httpCaller: document.getElementById('card-http-caller'),
+        grpcCaller: document.getElementById('card-grpc-caller'),
+        frontend: document.getElementById('card-frontend'),
+        backend: document.getElementById('card-backend'),
+        grpc: document.getElementById('card-grpc'),
+        agent: document.getElementById('card-agent'),
+        db: document.getElementById('card-db'),
+        prom: document.getElementById('card-prom'),
+        elk: document.getElementById('card-elk'),
+      };
+
+      // Reset all opacities
+      Object.values(cards).forEach(c => {
+        if (c) c.style.opacity = '1';
+      });
+
+      if (flow === 'http') {
+        if (cards.grpcCaller) cards.grpcCaller.style.opacity = '0.2';
+        if (cards.grpc) cards.grpc.style.opacity = '0.2';
+      } else if (flow === 'grpc') {
+        if (cards.whatsapp) cards.whatsapp.style.opacity = '0.2';
+        if (cards.httpCaller) cards.httpCaller.style.opacity = '0.2';
+        if (cards.backend) cards.backend.style.opacity = '0.2';
+      } else if (flow === 'telemetry') {
+        if (cards.whatsapp) cards.whatsapp.style.opacity = '0.2';
+        if (cards.frontend) cards.frontend.style.opacity = '0.2';
+        if (cards.agent) cards.agent.style.opacity = '0.2';
+      }
+    }
+  </script>
+</body>
+</html>
